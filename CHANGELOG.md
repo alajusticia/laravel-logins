@@ -4,6 +4,20 @@ All notable changes to Laravel Logins are documented in this file.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [v1.10.2](https://github.com/alajusticia/laravel-logins/releases/tag/v1.10.2) - 2027-01-01
+
+### Fixed
+
+- Fix the compatibility with Laravel 10, Laravel 11 and Laravel 12 before 12.45, broken since v1.5.0: the authentication guard failed with an `Unknown named parameter` error, or with a fatal error about the signature of `logoutOtherDevices()` on Laravel 10.
+- Allow `laravel/prompts` v0.1 and v0.2, as the last versions of Laravel 10 require v0.1. Without it, they could not be installed with this package.
+- Keep the logins of active sessions in the list. Without "remember me", a login expired when the session lifetime had passed since the user logged in, even if the user was still active, so the session could no longer be listed or revoked. It now expires after a period of inactivity, like the session. Logins that already expired while their session is still active are restored on its next request.
+
+### Documentation
+
+- Document that Laravel 10 needs the `doctrine/dbal` package to run the migrations.
+
+[Full Changelog](https://github.com/alajusticia/laravel-logins/compare/v1.10.1...v1.10.2)
+
 ## [v1.10.1](https://github.com/alajusticia/laravel-logins/releases/tag/v1.10.1) - 2027-01-01
 
 ### Added
