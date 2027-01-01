@@ -70,9 +70,7 @@ class SessionTest extends TestCase
 
         Schema::drop('logins');
 
-        $this->assertDoesntThrow(function () use ($user) {
-            Auth::login($user);
-        });
+        Auth::login($user);
 
         $this->assertTrue(Auth::check());
         $this->assertCount(0, $handler->reported);

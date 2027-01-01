@@ -41,13 +41,10 @@ class SanctumTest extends TestCase
     {
         $user = User::factory()->create();
         $handler = $this->fakeExceptionHandler();
-        $token = null;
 
         Schema::drop('logins');
 
-        $this->assertDoesntThrow(function () use ($user, &$token) {
-            $token = $user->createToken('mobile');
-        });
+        $token = $user->createToken('mobile');
 
         $this->assertNotNull($token);
         $this->assertDatabaseHas('personal_access_tokens', [

@@ -8,6 +8,7 @@ use ALajusticia\Logins\LoginsServiceProvider;
 use ALajusticia\Logins\Tests\Fakes\ExceptionHandlerFake;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\SanctumServiceProvider;
 
@@ -19,6 +20,11 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        if (DB::connection()->getDatabaseName() !== ':memory:') {
+            // Unlike the in-memory one, a database server keeps the tables between tests
+            $this->artisan('db:wipe')->run();
+        }
 
         $this->loadLaravelMigrations();
         $this->loadMigrationsFrom(__DIR__.'/../vendor/laravel/sanctum/database/migrations');

@@ -36,6 +36,8 @@ class SanctumDevicesTest extends TestCase
 
     public function test_the_login_of_a_token_is_deleted_with_the_token_by_the_migrations(): void
     {
+        $this->skipWithoutForeignKeySupport();
+
         // Enforced by default in Laravel applications, not in this test database
         Schema::enableForeignKeyConstraints();
 
@@ -52,6 +54,8 @@ class SanctumDevicesTest extends TestCase
 
     public function test_the_foreign_key_is_added_after_migrations_creating_the_tokens_table_later(): void
     {
+        $this->skipWithoutForeignKeySupport();
+
         // As when the application's tokens table migration runs after the package's one
         SanctumForeignKey::drop();
         $this->assertFalse(SanctumForeignKey::exists());
@@ -124,5 +128,15 @@ class SanctumDevicesTest extends TestCase
 
         Notification::assertSentToTimes($user, NewLogin::class, 1);
         $this->assertTrue(Logins::notificationsEnabled());
+    }
+
+    /**
+     * Laravel 10 cannot add a foreign key to an existing SQLite table.
+     */
+    protected function skipWithoutForeignKeySupport(): void
+    {
+        if (DB::getDriverName() === 'sqlite' && version_compare($this->app->version(), '11.0', '<')) {
+            $this->markTestSkipped('Laravel 10 cannot add a foreign key to an existing SQLite table.');
+        }
     }
 }

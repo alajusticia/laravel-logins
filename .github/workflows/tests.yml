@@ -1,0 +1,113 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, to detect incompatibilities with new versions of Laravel
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Old versions of Laravel have security advisories, but the package still supports them
+  COMPOSER_NO_SECURITY_BLOCKING: 1
+
+jobs:
+  tests:
+    name: Laravel ${{ matrix.laravel }} - PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { laravel: '10.*', php: '8.2', testbench: '^8.0' }
+          - { laravel: '10.*', php: '8.3', testbench: '^8.0' }
+          - { laravel: '11.*', php: '8.2', testbench: '^9.0' }
+          - { laravel: '11.*', php: '8.4', testbench: '^9.0' }
+          # Before the latest options added to the constructor of Laravel's session guard
+          - { laravel: '12.44.*', php: '8.2', testbench: '^10.0' }
+          - { laravel: '12.*', php: '8.2', testbench: '^10.0' }
+          - { laravel: '12.*', php: '8.5', testbench: '^10.0' }
+          - { laravel: '13.*', php: '8.3', testbench: '^11.0' }
+          - { laravel: '13.*', php: '8.4', testbench: '^11.0' }
+          - { laravel: '13.*', php: '8.5', testbench: '^11.0' }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+
+      - name: Install dependencies
+        run: |
+          composer require --dev --no-update "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}"
+          ${{ startsWith(matrix.laravel, '10.') && 'composer require --dev --no-update "doctrine/dbal:^3.5"' || '' }}
+          composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Run the tests
+        run: vendor/bin/phpunit
+
+  databases:
+    name: Laravel ${{ matrix.laravel }} - ${{ matrix.database }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        laravel: ['10.*', '13.*']
+        database: [mysql, pgsql]
+        include:
+          - { laravel: '10.*', php: '8.2', testbench: '^8.0' }
+          - { laravel: '13.*', php: '8.5', testbench: '^11.0' }
+          - { database: mysql, port: 3306, username: root }
+          - { database: pgsql, port: 5432, username: postgres }
+    services:
+      mysql:
+        image: ${{ matrix.database == 'mysql' && 'mysql:8.4' || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: logins
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 -ppassword" --health-interval=5s --health-timeout=5s --health-retries=20
+      pgsql:
+        image: ${{ matrix.database == 'pgsql' && 'postgres:17' || '' }}
+        env:
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: logins
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_mysql, pdo_pgsql
+          coverage: none
+
+      - name: Install dependencies
+        run: |
+          composer require --dev --no-update "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}"
+          ${{ startsWith(matrix.laravel, '10.') && 'composer require --dev --no-update "doctrine/dbal:^3.5"' || '' }}
+          composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Run the tests
+        run: vendor/bin/phpunit
+        env:
+          DB_CONNECTION: ${{ matrix.database }}
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ matrix.port }}
+          DB_DATABASE: logins
+          DB_USERNAME: ${{ matrix.username }}
+          DB_PASSWORD: password
