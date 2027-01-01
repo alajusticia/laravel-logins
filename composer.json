@@ -31,14 +31,14 @@
         "illuminate/queue": "^10.0|^11.0|^12.0|^13.0",
         "illuminate/session": "^10.0|^11.0|^12.0|^13.0",
         "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
-        "laravel/prompts": "^0.3",
+        "laravel/prompts": "^0.1.9|^0.2|^0.3",
         "nesbot/carbon": "^2.67|^3.0"
     },
     "require-dev": {
         "mockery/mockery": "^1.6",
-        "phpunit/phpunit": "^11.5.55|^12.5.23",
-        "orchestra/testbench": "^10.0|^11.0",
-        "laravel/sanctum": "^4.0",
+        "phpunit/phpunit": "^10.5|^11.5.55|^12.5.23",
+        "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
+        "laravel/sanctum": "^3.3|^4.0",
         "whichbrowser/parser": "^2.1",
         "jenssegers/agent": "^2.6",
         "buggregator/trap": "^1.4",

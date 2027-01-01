@@ -47,11 +47,12 @@ class LoginsSessionGuard extends SessionGuard
      * The application must be using the AuthenticateSession middleware.
      *
      * @param  string  $password
+     * @param  string  $attribute  Only used by Laravel 10
      * @return \Illuminate\Contracts\Auth\Authenticatable|null
      *
      * @throws \Illuminate\Auth\AuthenticationException
      */
-    public function logoutOtherDevices($password)
+    public function logoutOtherDevices($password, $attribute = 'password')
     {
         $user = $this->user();
 
@@ -59,7 +60,7 @@ class LoginsSessionGuard extends SessionGuard
             $user->logoutOthers();
             $this->fireOtherDeviceLogoutEvent($user);
         } else {
-            return parent::logoutOtherDevices($password);
+            return parent::logoutOtherDevices($password, $attribute);
         }
     }
 }

@@ -8,6 +8,7 @@ use ALajusticia\Logins\Events\LoggedIn;
 use ALajusticia\Logins\Listeners\SanctumEventSubscriber;
 use ALajusticia\Logins\Listeners\SessionEventSubscriber;
 use ALajusticia\Logins\Support\SanctumForeignKey;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Request;
 use Illuminate\Support\ServiceProvider;
+use ReflectionMethod;
 
 class LoginsServiceProvider extends ServiceProvider
 {
@@ -113,14 +115,14 @@ class LoginsServiceProvider extends ServiceProvider
         Auth::extend('logins', function (Application $app, string $name, array $config) {
             $provider = $app['auth']->createUserProvider($config['provider'] ?? null);
 
-            $guard = new LoginsSessionGuard(
-                $name,
-                $provider,
-                $app['session.store'],
-                rehashOnLogin: $app['config']->get('hashing.rehash_on_login', true),
-                timeboxDuration: $app['config']->get('auth.timebox_duration', 200000),
-                hashKey: $app['config']->get('app.key'),
-            );
+            // These options were added to the guard of Laravel over time: only pass the ones it supports
+            $options = array_intersect_key([
+                'rehashOnLogin' => $app['config']->get('hashing.rehash_on_login', true),
+                'timeboxDuration' => $app['config']->get('auth.timebox_duration', 200000),
+                'hashKey' => $app['config']->get('app.key'),
+            ], array_flip(array_column((new ReflectionMethod(SessionGuard::class, '__construct'))->getParameters(), 'name')));
+
+            $guard = new LoginsSessionGuard($name, $provider, $app['session.store'], ...$options);
 
             $guard->setCookieJar($app['cookie']);
             $guard->setDispatcher($app['events']);

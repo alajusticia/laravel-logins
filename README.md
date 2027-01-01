@@ -78,6 +78,12 @@ Install the package with composer:
 composer require alajusticia/laravel-logins
 ```
 
+With Laravel 10, also install `doctrine/dbal`, which it needs to change the columns of a table in migrations:
+
+```bash
+composer require doctrine/dbal:^3.5
+```
+
 Publish the configuration file (`logins.php`) with:
 
 ```bash
