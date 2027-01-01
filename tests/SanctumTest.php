@@ -4,6 +4,7 @@ namespace ALajusticia\Logins\Tests;
 
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class SanctumTest extends TestCase
 {
@@ -53,5 +54,35 @@ class SanctumTest extends TestCase
             'id' => $token->accessToken->getKey(),
         ]);
         $this->assertCount(0, $handler->reported);
+    }
+
+    /**
+     * Sanctum accepts a token until the earliest of its own expiration date and the configured expiration.
+     */
+    #[DataProvider('tokenExpirations')]
+    public function test_login_expires_with_its_token(?int $configured, ?int $own, ?int $expected): void
+    {
+        $this->freezeSecond();
+        Config::set('sanctum.expiration', $configured);
+        $user = User::factory()->create();
+
+        $user->createToken('mobile', ['*'], $own ? now()->addMinutes($own) : null);
+
+        $login = $user->logins()->firstOrFail();
+        $this->assertSame(
+            $expected ? now()->addMinutes($expected)->toDateTimeString() : null,
+            $login->expires_at?->toDateTimeString()
+        );
+    }
+
+    public static function tokenExpirations(): array
+    {
+        return [
+            'no expiration' => [null, null, null],
+            'configured only' => [60, null, 60],
+            'own date only' => [null, 30, 30],
+            'own date first' => [60, 30, 30],
+            'configured first' => [60, 90, 60],
+        ];
     }
 }

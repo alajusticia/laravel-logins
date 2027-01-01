@@ -57,9 +57,6 @@ class SanctumEventSubscriber
             // Build a new login
             $login = LoginFactory::buildFromSanctumToken($context, $personalAccessToken);
 
-            // Set the expiration date
-            $login->expiresAt($personalAccessToken->expires_at);
-
             // Attach the login to the model and save it
             if (! Logins::storeLogin($model, $login)) {
                 return;

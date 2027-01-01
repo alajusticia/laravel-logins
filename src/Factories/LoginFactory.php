@@ -45,9 +45,14 @@ class LoginFactory
 
         $login->personal_access_token_id = $token->getKey();
 
+        // Sanctum rejects a token as soon as its own expiration date or the configured expiration is reached
+        $expirationDates = [$token->expires_at];
+
         if ($tokenExpiration = Config::get('sanctum.expiration')) {
-            $login->expiresAt(Carbon::now()->addMinutes((int) $tokenExpiration));
+            $expirationDates[] = Carbon::parse($token->created_at)->addMinutes((int) $tokenExpiration);
         }
+
+        $login->expiresAt(collect($expirationDates)->filter()->min());
 
         return $login;
     }
