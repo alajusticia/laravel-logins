@@ -5,6 +5,7 @@ namespace ALajusticia\Logins;
 use ALajusticia\Logins\Events\LoggedIn;
 use ALajusticia\Logins\Factories\LoginFactory;
 use ALajusticia\Logins\Models\Login;
+use Carbon\CarbonInterface;
 use Illuminate\Auth\Recaller;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\App;
@@ -207,12 +208,15 @@ class Logins
                 // We don't already track the session ID
 
                 if ($loginId = session('login_id')) {
-                    // Just logged in
+                    // Just logged in, or the login expired while its session is still active
 
-                    $updated = Login::where('id', $loginId)->update([
-                        'session_id' => session()->getId(),
-                        'last_activity_at' => now(),
-                    ]);
+                    if ($login = $user->logins()->withExpired()->find($loginId)) {
+                        $updated = (int) $login->update([
+                            'session_id' => session()->getId(),
+                            'last_activity_at' => now(),
+                            'expires_at' => self::renewedExpirationDate($login),
+                        ]);
+                    }
 
                 } elseif ($recallerCookie = request()->cookies->get(Auth::guard()->getRecallerName())) {
                     // Authenticated via remember token
@@ -241,8 +245,27 @@ class Logins
                 $currentLogin->update([
                     'ip_address' => self::ipAddress(),
                     'last_activity_at' => now(),
+                    'expires_at' => self::renewedExpirationDate($currentLogin),
                 ]);
             });
         }
+    }
+
+    /**
+     * Get the expiration date of an active login.
+     *
+     * A session expires after a period of inactivity, so its login is extended with each activity. Updates can be
+     * throttled, hence the additional interval. The login of a token expires with its token.
+     */
+    protected static function renewedExpirationDate(Login $login): ?CarbonInterface
+    {
+        if ($login->personal_access_token_id || ! $login->expires_at) {
+            return $login->expires_at;
+        }
+
+        return $login->expires_at->max(
+            now()->addMinutes((int) Config::get('session.lifetime', 120))
+                ->addSeconds((int) Config::get('logins.activity_update.interval', 0))
+        );
     }
 }
