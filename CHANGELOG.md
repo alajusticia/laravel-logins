@@ -4,6 +4,27 @@ All notable changes to Laravel Logins are documented in this file.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [v1.10.1](https://github.com/alajusticia/laravel-logins/releases/tag/v1.10.1) - 2027-01-01
+
+### Added
+
+- Index the `session_id` column of the `logins` table, used to find the current login on requests authenticated by a session. This speeds up the lookup for users with a very large login history ([#18](https://github.com/alajusticia/laravel-logins/issues/18)).
+
+### Fixed
+
+- Apply the `sanctum.expiration` configuration to the logins of Sanctum tokens. It was overwritten by the expiration date of the token, so the login of a token without its own date never expired. When both are set, the earliest one is used, as Sanctum does.
+
+### Documentation
+
+- Document how to run and schedule the command purging expired logins.
+
+### Upgrade Notes
+
+1. Run `php artisan migrate` to add the index. An existing index on `session_id` is detected and kept. On a very large `logins` table, creating the index can take some time and block writes, depending on your database.
+2. The expiration fix applies to tokens created after the upgrade.
+
+[Full Changelog](https://github.com/alajusticia/laravel-logins/compare/v1.10.0...v1.10.1)
+
 ## [v1.10.0](https://github.com/alajusticia/laravel-logins/releases/tag/v1.10.0) - 2026-10-09
 
 ### Added

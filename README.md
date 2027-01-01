@@ -586,8 +586,31 @@ php artisan vendor:publish --tag="logins-lang"
 This packages uses [Laravel Expirable](https://github.com/alajusticia/laravel-expirable) to make the Login model
 expirable.
 
-To purge expired logins, you can add the `ALajusticia\Logins\Models\Login` class to the `purge` array of the
-`expirable.php` configuration file:
+Expired logins are hidden, but they stay in the database until you purge them with the `expirable:purge` command:
+
+```bash
+php artisan expirable:purge "ALajusticia\Logins\Models\Login"
+```
+
+To purge them regularly, schedule the command, for example in the `routes/console.php` file:
+
+```php
+use ALajusticia\Logins\Models\Login;
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('expirable:purge', [Login::class])->daily();
+```
+
+The command permanently deletes the logins whose expiration date has passed, including those of users who have logged
+out in the meantime. To keep them for some time, use the `--since` option: `--since="30 days"` only deletes the logins
+that expired more than 30 days ago.
+
+If you purge several models, you can list them in the `purge` array of the `expirable.php` configuration file instead,
+and run the command without arguments:
+
+```bash
+php artisan vendor:publish --provider="ALajusticia\Expirable\ExpirableServiceProvider"
+```
 
 ```php
     'purge' => [
